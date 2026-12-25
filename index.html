@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>IELTS Practice</title>
+<title>TypeSmart</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:wght@400;600&display=swap">
 <style>
 :root {
   --bg: #f6f5f1; --fg: #1d1f1c; --mute: #6f736b; --card: #ffffff; --line: #e2e0d8;
-  --accent: #0f766e; --bad: #b91c1c; --badbg: #fde2e2; --curbg: #cdeae5; --focus: #fff4c2; --warn: #92400e;
+  --accent: #0f766e; --bad: #b91c1c; --badbg: #fde2e2; --curbg: #cdeae5; --focus: #fff4c2;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #14171a; --fg: #ecebe6; --mute: #9ca39a; --card: #1d2226; --line: #2c3339;
-    --accent: #5eead4; --bad: #f87171; --badbg: #4a1d1d; --curbg: #1f3b39; --focus: #3a3420; --warn: #fcd34d; color-scheme: dark;
+    --accent: #5eead4; --bad: #f87171; --badbg: #4a1d1d; --curbg: #1f3b39; --focus: #3a3420; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #14171a; --fg: #ecebe6; --mute: #9ca39a; --card: #1d2226; --line: #2c3339;
-  --accent: #5eead4; --bad: #f87171; --badbg: #4a1d1d; --curbg: #1f3b39; --focus: #3a3420; --warn: #fcd34d; color-scheme: dark;
+  --accent: #5eead4; --bad: #f87171; --badbg: #4a1d1d; --curbg: #1f3b39; --focus: #3a3420; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body {
@@ -35,22 +35,14 @@ h2 { font-size: 1rem; margin: 0 0 10px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; min-width: 0; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .between { justify-content: space-between; }
-select, button, input {
+select, button {
   font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--line);
   border-radius: 8px; padding: 8px 12px; min-height: 40px;
 }
 button { cursor: pointer; }
 button.primary { background: var(--accent); color: #fff; border-color: transparent; font-weight: 600; }
 button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); font-weight: 600; }
-button:disabled { opacity: 0.6; cursor: default; }
-button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.field { display: grid; gap: 6px; }
-.field label { font-size: 0.85rem; color: var(--mute); }
-.field input { width: 100%; }
-.msg { font-size: 0.9rem; min-height: 1.2em; }
-.msg.err { color: var(--bad); }
-.msg.ok { color: var(--accent); }
-.tabs { gap: 8px; }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tabs button { font-weight: 600; }
 .filters { display: grid; gap: 10px; }
 .filter-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -89,7 +81,6 @@ td, th { text-align: left; padding: 7px 4px; border-bottom: 1px solid var(--line
 th { color: var(--mute); font-weight: 600; font-size: 0.78rem; }
 .hidden { display: none !important; }
 .result-big { font-size: 1.1rem; font-weight: 600; }
-.account { font-size: 0.85rem; color: var(--mute); }
 @media (max-width: 560px) { .stats { grid-template-columns: repeat(2, 1fr); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -97,47 +88,13 @@ th { color: var(--mute); font-weight: 600; font-size: 0.78rem; }
 <body>
 <div class="wrap">
 
-  <header class="row between">
-    <div>
-      <h1>IELTS Practice</h1>
-      <div class="sub" id="tagline">Type the whole essay. Wrong keys turn red. Press Enter at the end of each paragraph.</div>
-    </div>
-    <div class="row account hidden" id="account-bar">
-      <span id="account-email"></span>
-      <button id="signout">Sign out</button>
-    </div>
+  <header>
+    <h1>TypeSmart</h1>
+    <div class="sub" id="tagline">Type the whole essay. Wrong keys turn red. Press Enter at the end of each paragraph.</div>
   </header>
 
   <section id="view-loading" class="card"><div class="sub">Loading...</div></section>
-
-  <section id="view-auth" class="card hidden" aria-label="Sign in">
-    <h2 id="auth-title">Sign in</h2>
-    <form id="auth-form" style="display:grid; gap:12px">
-      <div class="field hidden" id="name-field">
-        <label for="name">Full name</label>
-        <input id="name" autocomplete="name">
-      </div>
-      <div class="field">
-        <label for="email">Email</label>
-        <input id="email" type="email" autocomplete="email" required>
-      </div>
-      <div class="field">
-        <label for="password">Password (at least 6 characters)</label>
-        <input id="password" type="password" autocomplete="current-password" minlength="6" required>
-      </div>
-      <div class="row">
-        <button class="primary" id="auth-submit" type="submit">Sign in</button>
-        <button type="button" id="auth-toggle">New student? Create an account</button>
-      </div>
-      <div class="msg" id="auth-msg" role="status"></div>
-    </form>
-  </section>
-
-  <section id="view-pending" class="card hidden" aria-label="Waiting for approval">
-    <h2>Your account is waiting for approval</h2>
-    <p class="sub" style="margin:0 0 12px">Your teacher has to approve new accounts before you can open the practice. Come back later and sign in again.</p>
-    <button id="pending-signout">Sign out</button>
-  </section>
+  <section id="view-error" class="card hidden"><div class="sub" id="error-text"></div></section>
 
   <div id="view-app" class="hidden" style="display:grid; gap:16px">
 
@@ -179,8 +136,9 @@ th { color: var(--mute); font-weight: 600; font-size: 0.78rem; }
     <section class="card" aria-label="Progress">
       <div class="row between" style="margin-bottom:12px">
         <h2 style="margin:0">Your progress</h2>
-        <button id="clear">Clear my history</button>
+        <button id="clear">Clear history</button>
       </div>
+      <div class="sub" style="margin:-4px 0 12px">Progress is saved in this browser only.</div>
       <div class="stats" id="summary" style="margin-bottom:16px"></div>
       <h2>Speed in recent sessions</h2>
       <div class="bars" id="bars"></div>
@@ -206,94 +164,43 @@ const TOPIC_NAMES = {
 };
 const TYPE_NAMES = { opinion: "Opinion", "non-opinion": "Non-opinion" };
 const topicName = t => TOPIC_NAMES[t] || t;
+const PROGRESS_KEY = "typesmart-progress-v1";
 
 const sb = supabase.createClient(APP_CONFIG.url, APP_CONFIG.anonKey);
-let USER = null;
-let ITEMS = [];          // every practice item, all kinds
-let SESSIONS = [];       // past attempts, oldest first
-let MODE = "essay";      // "essay" or "vocabulary"; later: "paragraph", "sentence"
+let ITEMS = [];
+let SESSIONS = [];      // this browser's past results, oldest first
+let MODE = "essay";     // "essay" or "vocabulary"
 let filter = { topic: "all", type: "all", band: "all" };
 let cur = null, typed = [], keys = 0, miss = 0, start = 0, end = 0, done = false, missMap = {};
 
 const kindOf = () => (MODE === "essay" ? "essay" : "vocabulary");
 
-function showView(name) {
-  ["loading", "auth", "pending", "app"].forEach(v => $("view-" + v).classList.toggle("hidden", v !== name));
-  $("account-bar").classList.toggle("hidden", !USER);
+// ---------- Saved progress (this browser only) ----------
+function loadProgress() {
+  try { return JSON.parse(localStorage.getItem(PROGRESS_KEY)) || []; } catch (e) { return []; }
 }
-
-// ---------- Sign in, sign up and the approval gate ----------
-let authMode = "signin";
-function setAuthMode(mode) {
-  authMode = mode;
-  const up = mode === "signup";
-  $("auth-title").textContent = up ? "Create your account" : "Sign in";
-  $("auth-submit").textContent = up ? "Create account" : "Sign in";
-  $("auth-toggle").textContent = up ? "Already have an account? Sign in" : "New student? Create an account";
-  $("name-field").classList.toggle("hidden", !up);
-  $("auth-msg").textContent = "";
-}
-$("auth-toggle").onclick = () => setAuthMode(authMode === "signin" ? "signup" : "signin");
-
-function authMsg(text, kind) { $("auth-msg").textContent = text; $("auth-msg").className = "msg " + (kind || ""); }
-
-$("auth-form").onsubmit = async e => {
-  e.preventDefault();
-  const email = $("email").value.trim(), password = $("password").value;
-  const btn = $("auth-submit"); btn.disabled = true;
-  try {
-    if (authMode === "signup") {
-      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: $("name").value.trim() } } });
-      if (error) return authMsg(error.message, "err");
-      if (!data.session) return authMsg("Account created. Your teacher will approve it before you can practise.", "ok");
-      await gate();
-    } else {
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) return authMsg("Sign-in failed. Check your email and password.", "err");
-      await gate();
-    }
-  } finally { btn.disabled = false; }
-};
-
-$("signout").onclick = $("pending-signout").onclick = async () => {
-  await sb.auth.signOut(); USER = null; setAuthMode("signin"); await gate();
-};
-
-async function gate() {
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) { USER = null; showView("auth"); return; }
-  USER = session.user;
-  $("account-email").textContent = USER.email;
-  const { data: profile, error } = await sb.from("profiles").select("approved").eq("id", USER.id).maybeSingle();
-  if (error || !profile || !profile.approved) { showView("pending"); return; }
-  showView("app");
-  await loadApp();
+function saveProgress(list) {
+  try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(list.slice(-300))); } catch (e) {}
 }
 
 // ---------- Loading ----------
-async function loadApp() {
-  const [items, attempts] = await Promise.all([
-    sb.from("items").select("*").order("topic").order("position").order("id"),
-    sb.from("attempts").select("*").order("created_at", { ascending: false }).limit(300)
-  ]);
-  if (items.error) { $("essay").textContent = "Could not load practice items: " + items.error.message; return; }
-  ITEMS = items.data.map(r => ({
+async function init() {
+  const { data, error } = await sb.from("items").select("*").order("topic").order("position").order("id");
+  if (error) {
+    $("view-loading").classList.add("hidden");
+    $("view-error").classList.remove("hidden");
+    $("error-text").textContent = "Could not load the practice items. Refresh the page, or check that the database is running. (" + error.message + ")";
+    return;
+  }
+  ITEMS = data.map(r => ({
     id: r.id, kind: r.kind, topic: r.topic, type: r.type, questionType: r.question_type, band: r.band,
     title: r.title, prompt: r.prompt, meaning: r.meaning, focus: r.focus, vocab: r.vocab || [], text: r.text, words: r.words
   }));
-  SESSIONS = (attempts.data || []).reverse().map(normalizeAttempt);
+  SESSIONS = loadProgress();
+  $("view-loading").classList.add("hidden");
+  $("view-app").classList.remove("hidden");
   setMode("essay");
   renderAnalytics();
-}
-
-function normalizeAttempt(r) {
-  const item = ITEMS.find(i => i.id === r.item_id);
-  return {
-    d: new Date(r.created_at).getTime(),
-    t: item ? item.title : r.item_id,
-    k: item ? item.kind : "",
-    wpm: r.wpm, acc: r.accuracy, miss: r.mistakes, missMap: r.miss_map || {}
-  };
 }
 
 // ---------- Mode, filters and picker ----------
@@ -410,7 +317,7 @@ function stats() {
 }
 
 document.addEventListener("keydown", e => {
-  if (!cur || done || $("view-app").classList.contains("hidden")) return;
+  if (!cur || done) return;
   if (["SELECT", "BUTTON", "INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
   if (e.key === "Backspace") { e.preventDefault(); typed.pop(); render(); stats(); return; }
   let ch = null;
@@ -438,7 +345,7 @@ document.addEventListener("keydown", e => {
 $("essay").addEventListener("click", () => $("essay").focus());
 $("restart").onclick = reset;
 
-async function finish() {
+function finish() {
   done = true; end = Date.now();
   const ok = typed.filter(x => x.ok).length;
   const mins = Math.max((end - start) / 60000, 1 / 60);
@@ -447,11 +354,14 @@ async function finish() {
   const secs = Math.round((end - start) / 1000);
   const isEssay = cur.kind === "essay";
 
+  SESSIONS.push({ d: Date.now(), id: cur.id, t: cur.title, k: cur.kind, wpm, acc, miss, missMap });
+  saveProgress(SESSIONS);
+
   const box = $("result");
   box.innerHTML = `
     <h2>Result: ${esc(cur.title)}</h2>
     <div class="result-big">${wpm} WPM &middot; ${acc}% accuracy &middot; ${miss} mistake${miss === 1 ? "" : "s"}</div>
-    <div class="sub" style="margin:6px 0 12px">Time ${secs} seconds for ${cur.words} words. <span id="save-state">Saving...</span></div>
+    <div class="sub" style="margin:6px 0 12px">Time ${secs} seconds for ${cur.words} words.</div>
     <div class="row"><button class="primary" id="again">Type it again</button><button id="next">${isEssay ? "Next essay" : "Next word"}</button></div>`;
   box.classList.remove("hidden");
   $("again").onclick = reset;
@@ -460,16 +370,6 @@ async function finish() {
     const i = list.findIndex(x => x.id === cur.id);
     loadItem(list[(i + 1) % list.length].id);
   };
-
-  const { data, error } = await sb.from("attempts").insert({
-    user_id: USER.id, item_id: cur.id, wpm, accuracy: acc, mistakes: miss, seconds: secs, miss_map: missMap
-  }).select().single();
-  if (!error && data) {
-    SESSIONS.push(normalizeAttempt(data));
-    $("save-state").textContent = "Saved.";
-  } else {
-    $("save-state").textContent = "Could not save this result. Check your connection and type it again.";
-  }
   renderAnalytics();
 }
 
@@ -505,16 +405,17 @@ function renderAnalytics() {
     || `<tr><td colspan="5" class="sub">No sessions yet.</td></tr>`;
 }
 
-$("clear").onclick = async () => {
+$("clear").onclick = () => {
   const b = $("clear");
   if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Click again to confirm"; return; }
-  b.dataset.armed = ""; b.textContent = "Clear my history";
-  const { error } = await sb.from("attempts").delete().eq("user_id", USER.id);
-  if (!error) { SESSIONS = []; renderAnalytics(); }
+  b.dataset.armed = ""; b.textContent = "Clear history";
+  SESSIONS = [];
+  saveProgress(SESSIONS);
+  renderAnalytics();
 };
 
 setInterval(() => { if (start && !done) stats(); }, 500);
-gate();
+init();
 </script>
 </body>
 </html>
