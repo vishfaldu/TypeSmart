@@ -173,8 +173,8 @@ let MODE = "essay";     // "essay" or "vocabulary"
 let filter = { topic: "all", type: "all", band: "all" };
 let cur = null, typed = [], keys = 0, miss = 0, start = 0, end = 0, done = false, missMap = {};
 
-const kindOf = () => (MODE === "essay" ? "essay" : "vocabulary");
-const typedText = () => (cur.kind === "vocabulary" ? cur.title : cur.text);
+const typedText = () => cur.text;
+let WORD_LISTS = [];
 
 // ---------- Saved progress (this browser only) ----------
 function loadProgress() {
@@ -197,6 +197,7 @@ async function init() {
     id: r.id, kind: r.kind, topic: r.topic, type: r.type, questionType: r.question_type, band: r.band,
     title: r.title, prompt: r.prompt, meaning: r.meaning, focus: r.focus, vocab: r.vocab || [], text: r.text, words: r.words
   }));
+  WORD_LISTS = buildWordLists();
   SESSIONS = loadProgress();
   $("view-loading").classList.add("hidden");
   $("view-app").classList.remove("hidden");
@@ -205,6 +206,21 @@ async function init() {
 }
 
 // ---------- Mode, filters and picker ----------
+function buildWordLists() {
+  const words = ITEMS.filter(i => i.kind === "vocabulary");
+  const topics = [...new Set(words.map(w => w.topic))];
+  return topics.map(t => {
+    const list = words.filter(w => w.topic === t);
+    return {
+      id: "list-" + t, kind: "list", topic: t, title: topicName(t) + " words",
+      text: list.map(w => w.title).join(" "), words: list.length, vocab: [], list
+    };
+  });
+}
+
+function modeSource() {
+  return MODE === "essay" ? ITEMS.filter(i => i.kind === "essay") : WORD_LISTS;
+}
 function setMode(m) {
   MODE = m;
   filter = { topic: "all", type: "all", band: "all" };
@@ -216,7 +232,7 @@ function setMode(m) {
   $("focus").classList.toggle("hidden", !essay);
   $("tagline").textContent = essay
     ? "Type the whole essay. Wrong keys turn red. Press Enter at the end of each paragraph."
-    : "Type each word exactly as spelled. Its meaning and an example appear when you finish.";
+    : "Type the words in order, with a space between each. Meanings and examples appear when you finish.";
   renderFilters();
   refreshPicker();
 }
@@ -224,8 +240,7 @@ $("mode-essay").onclick = () => setMode("essay");
 $("mode-vocab").onclick = () => setMode("vocabulary");
 
 function modeItems() {
-  return ITEMS.filter(i =>
-    i.kind === kindOf() &&
+  return modeSource().filter(i =>
     (filter.topic === "all" || i.topic === filter.topic) &&
     (MODE !== "essay" || ((filter.type === "all" || i.type === filter.type) &&
                           (filter.band === "all" || i.band === filter.band))));
@@ -237,7 +252,7 @@ function pillRow(containerId, key, options) {
 }
 
 function renderFilters() {
-  const pool = ITEMS.filter(i => i.kind === kindOf());
+  const pool = modeSource();
   const topics = [...new Set(pool.map(i => i.topic))];
   pillRow("f-topic", "topic", [["all", "All"], ...topics.map(t => [t, topicName(t)])]);
   if (MODE === "essay") {
@@ -272,14 +287,14 @@ function loadItem(id) {
     $("prompt").textContent = cur.prompt || "";
     $("focus").textContent = "Grammar to watch: " + (cur.focus || "");
   } else {
-    $("meta").innerHTML = topicTag + `<span class="tag">Vocabulary</span>`;
-    $("prompt").textContent = "Type the word below, exactly as spelled. Its meaning and an example will appear when you finish.";
+    $("meta").innerHTML = topicTag + `<span class="tag">Word list</span>`;
+    $("prompt").textContent = "Type the words in order, with a space between each. Meanings and examples appear when you finish.";
   }
   const showVocab = cur.vocab.length > 0;
   $("vocab-label").classList.toggle("hidden", !showVocab);
   $("vocab").classList.toggle("hidden", !showVocab);
   $("vocab").innerHTML = cur.vocab.map(v => `<span>${esc(v)}</span>`).join("");
-  $("wc").textContent = cur.kind === "vocabulary" ? "1 word" : `${cur.words} words`;
+  $("wc").textContent = `${cur.words} words`;
   reset();
 }
 $("pick").onchange = e => loadItem(e.target.value);
@@ -346,6 +361,11 @@ document.addEventListener("keydown", e => {
 $("essay").addEventListener("click", () => $("essay").focus());
 $("restart").onclick = reset;
 
+function referenceHtml() {
+  return `<ol style="margin:0 0 12px; padding-left:20px">` + cur.list.map(w =>
+    `<li><b>${esc(w.title)}</b>: ${esc(w.meaning || "")}<br><i>${esc(w.text)}</i></li>`).join("") + `</ol>`;
+}
+
 function finish() {
   done = true; end = Date.now();
   const ok = typed.filter(x => x.ok).length;
@@ -362,7 +382,7 @@ function finish() {
   box.innerHTML = `
     <h2>Result: ${esc(cur.title)}</h2>
     <div class="result-big">${wpm} WPM &middot; ${acc}% accuracy &middot; ${miss} mistake${miss === 1 ? "" : "s"}</div>
-    <div class="sub" style="margin:6px 0 12px">Time ${secs} seconds${isEssay ? " for " + cur.words + " words" : ""}.</div>${isEssay ? "" : `<div style="margin:0 0 12px"><b>${esc(cur.title)}</b>: ${esc(cur.meaning || "")}<br><i>Example: ${esc(cur.text)}</i></div>`}
+    <div class="sub" style="margin:6px 0 12px">Time ${secs} seconds${isEssay ? " for " + cur.words + " words" : ""}.</div>${isEssay ? "" : referenceHtml()}
     <div class="row"><button class="primary" id="again">Type it again</button><button id="next">${isEssay ? "Next essay" : "Next word"}</button></div>`;
   box.classList.remove("hidden");
   $("again").onclick = reset;
@@ -402,7 +422,7 @@ function renderAnalytics() {
   $("missed").innerHTML = top.length ? top.map(([k, v]) => `<span class="chip">${esc(k)} <b>${v}</b></span>`).join("") : `<span class="sub">No mistakes recorded yet.</span>`;
 
   $("hist").innerHTML = h.slice(-10).reverse().map(x => `
-    <tr><td>${new Date(x.d).toLocaleDateString()}</td><td>${x.k === "vocabulary" ? "Word: " : ""}${esc(x.t)}</td><td>${x.wpm}</td><td>${x.acc}%</td><td>${x.miss}</td></tr>`).join("")
+    <tr><td>${new Date(x.d).toLocaleDateString()}</td><td>${x.k === "list" ? "Words: " : ""}${esc(x.t)}</td><td>${x.wpm}</td><td>${x.acc}%</td><td>${x.miss}</td></tr>`).join("")
     || `<tr><td colspan="5" class="sub">No sessions yet.</td></tr>`;
 }
 
