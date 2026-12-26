@@ -278,7 +278,7 @@ function refreshPicker() {
 }
 
 function loadItem(id) {
-  cur = ITEMS.find(i => i.id === id);
+  cur = [...ITEMS, ...WORD_LISTS].find(i => i.id === id);
   if (!cur) return;
   $("pick").value = cur.id;
   const topicTag = `<span class="tag">${esc(topicName(cur.topic))}</span>`;
